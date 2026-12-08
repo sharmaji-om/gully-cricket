@@ -1,0 +1,42 @@
+name: Supabase daily check
+
+on:
+  schedule:
+    # 08:53 India Standard Time; avoid the busiest start-of-hour period.
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: supabase-daily-check
+  cancel-in-progress: false
+
+jobs:
+  check-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read one player from Supabase
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_SERVICE_ROLE_KEY" ]]; then
+            echo '::error::Configure NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in repository Actions secrets.'
+            exit 1
+          fi
+          if [[ "$SUPABASE_URL" != https://*.supabase.co ]]; then
+            echo '::error::NEXT_PUBLIC_SUPABASE_URL must be the HTTPS project URL without a trailing slash.'
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            --retry 2 --retry-all-errors --retry-delay 10 \
+            --connect-timeout 10 --max-time 30 \
+            --header "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            --output /dev/null \
+            "$SUPABASE_URL/rest/v1/players?select=id&limit=1"
+          echo 'Supabase database check succeeded.'

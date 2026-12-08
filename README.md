@@ -166,6 +166,21 @@ Gemini requests always reach the server and use the real configured provider. In
 
 Database clients are created at request time. A build does not query Supabase or seed data. A successful build does not verify your credentials or schema: check the deployed roster, history, scoring, and Gemini after deployment.
 
+## Daily Supabase check
+
+The `Supabase daily check` GitHub Actions workflow queries one player ID daily at 03:23 UTC (08:53 IST), without changing database records. It calls Supabase directly, so Vercel deployment protection does not interfere. The job uses no third-party actions, logs no credentials or player data, and retries temporary connection errors twice.
+
+In GitHub, open **Settings > Secrets and variables > Actions** and configure these repository secrets with the same values used by the app:
+
+- `NEXT_PUBLIC_SUPABASE_URL` (the HTTPS project URL without a trailing slash)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side database credential)
+
+Vercel environment variables are not automatically available to GitHub Actions. When rotating the database key, update both services and your local environment file.
+
+To check it immediately, open **Actions > Supabase daily check > Run workflow**. A failed check fails the workflow visibly instead of reporting a false success. If the project is already paused, resume it once in Supabase first: this job generates database activity but cannot restore a paused project.
+
+Regular database activity can reduce inactivity-based pausing on the free plan; it is not an uptime guarantee. GitHub may delay scheduled jobs, and public-repository schedules can be disabled after 60 days without repository activity. Check the Actions tab if the daily job stops running. See the [Supabase pausing guide](https://supabase.com/docs/guides/platform/free-project-pausing) and [GitHub workflow scheduling documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
 ## Scope and limitations
 
 - This follows the original shared-club workflow. Everyone using the deployment sees the same dataset and can change it through the app. Optional sign-in does not provide ownership checks. It is not a private workspace per user.
